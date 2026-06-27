@@ -21,6 +21,7 @@ defmodule TailwindCompiler.MixProject do
   defp deps do
     [
       {:zigler, github: "bcardarella/zigler", runtime: false, optional: true},
+      {:nimble_parsec, "~> 1.4"},
       {:jason, "~> 1.4", runtime: false}
     ]
   end
