@@ -117,6 +117,10 @@ TailwindCompilerZig.compile(["text-brand", "p-4"],
 TailwindCompilerZig.compile(["flex"],
   custom_css: ".custom-btn{background:blue;padding:1rem}")
 
+# Tailwind v4 custom variants are registered from custom CSS
+TailwindCompilerZig.compile(["hocus:underline"],
+  custom_css: "@custom-variant hocus (&:hover, &:focus);")
+
 # With plugin CSS (e.g., DaisyUI — extracts color variables and includes plugin CSS)
 TailwindCompilerZig.compile(["bg-primary", "btn"],
   plugin_css: File.read!("path/to/daisyui.css"))

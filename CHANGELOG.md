@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - Added `TailwindCompilerZig.candidates/1` for extracting candidate tokens from
   source text, iodata, and lazy streams.
 - Added `TailwindCompilerZig.compile_source/2` and its bang variant.
+- Added Tailwind v4 `@custom-variant` support, including selector, at-rule,
+  block, built-in override, and stacked variant forms.
 - Added Hex package metadata and explicit BeaconCMS upstream attribution.
 
 ### Changed
@@ -22,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   avoid collisions with the upstream project.
 - Switched the optional source-build dependency to the Hex release of Zigler
   0.16.
+- Incorporated BeaconCMS upstream CI fixes for ARM Linux and Windows runners.
 
 ### Fixed
 
