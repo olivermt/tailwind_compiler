@@ -24,12 +24,12 @@ jobs:
         run: zig build -Dtarget=wasm32-freestanding -Doptimize=ReleaseSmall
 
       - name: Verify WASM output
-        run: test -f zig-out/bin/tailwind_compiler.wasm
+        run: test -f zig-out/bin/tailwind_compiler_zig.wasm
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tailwind_compiler.wasm
-          path: zig-out/bin/tailwind_compiler.wasm
+          name: tailwind_compiler_zig.wasm
+          path: zig-out/bin/tailwind_compiler_zig.wasm
 
   test:
     strategy:
@@ -79,7 +79,7 @@ jobs:
 
       - name: Run Elixir tests
         env:
-          TAILWIND_COMPILER_PATH: "true"
+          TAILWIND_COMPILER_ZIG_PATH: "true"
         run: mix test
 
   pages:
@@ -97,7 +97,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: tailwind_compiler.wasm
+          name: tailwind_compiler_zig.wasm
           path: wasm-demo/
 
       - uses: actions/configure-pages@v5

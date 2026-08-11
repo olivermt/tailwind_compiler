@@ -1,35 +1,60 @@
-if TailwindCompiler.Native.use_precompiled?() do
-  defmodule TailwindCompiler.NIF do
+if TailwindCompilerZig.Native.use_precompiled?() do
+  defmodule TailwindCompilerZig.NIF do
     @moduledoc false
 
     @on_load :__load_nif__
 
     @doc false
     def __load_nif__ do
-      path = TailwindCompiler.Native.nif_path() |> String.to_charlist()
+      path = TailwindCompilerZig.Native.nif_path() |> String.to_charlist()
       :erlang.load_nif(path, 0)
     end
 
     # Zigler registers NIF functions with a "marshalled-" prefix.
     # These stubs must match the names in the precompiled .so.
-    def unquote(:"marshalled-compile")(_candidates, _theme_json, _preflight, _minify, _custom_css, _custom_utilities, _plugin_css),
-      do: :erlang.nif_error(:not_loaded)
+    def unquote(:"marshalled-compile")(
+          _candidates,
+          _theme_json,
+          _preflight,
+          _minify,
+          _custom_css,
+          _custom_utilities,
+          _plugin_css
+        ),
+        do: :erlang.nif_error(:not_loaded)
 
     def unquote(:"marshalled-validate")(_tokens),
       do: :erlang.nif_error(:not_loaded)
 
-    def compile(candidates, theme_json, preflight, minify, custom_css, custom_utilities, plugin_css),
-      do: unquote(:"marshalled-compile")(candidates, theme_json, preflight, minify, custom_css, custom_utilities, plugin_css)
+    def compile(
+          candidates,
+          theme_json,
+          preflight,
+          minify,
+          custom_css,
+          custom_utilities,
+          plugin_css
+        ),
+        do:
+          unquote(:"marshalled-compile")(
+            candidates,
+            theme_json,
+            preflight,
+            minify,
+            custom_css,
+            custom_utilities,
+            plugin_css
+          )
 
     def validate(tokens),
       do: unquote(:"marshalled-validate")(tokens)
   end
 else
-  defmodule TailwindCompiler.NIF do
+  defmodule TailwindCompilerZig.NIF do
     @moduledoc false
 
     use Zig,
-      otp_app: :tailwind_compiler,
+      otp_app: :tailwind_compiler_zig,
       nifs: [compile: [:dirty_cpu], validate: [:dirty_cpu]],
       leak_check: false,
       extra_modules: [

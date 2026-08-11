@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.0.0] - 2026-08-11
+
+### Added
+
+- Added `TailwindCompilerZig.candidates/1` for extracting candidate tokens from
+  source text, iodata, and lazy streams.
+- Added `TailwindCompilerZig.compile_source/2` and its bang variant.
+- Added Hex package metadata and explicit BeaconCMS upstream attribution.
+
+### Changed
+
+- Forked and namespaced the package as `tailwind_compiler_zig`, the OTP
+  application as `:tailwind_compiler_zig`, and public modules under
+  `TailwindCompilerZig`.
+- Renamed NIF, WASM, environment-variable, and release artifact identifiers to
+  avoid collisions with the upstream project.
+- Switched the optional source-build dependency to the Hex release of Zigler
+  0.16.
+
+### Fixed
+
+- Preserve `:root` plugin theme colors when later `[data-theme]` blocks define
+  the same color names.
+- Emit a clear source-build instruction when no precompiled NIF is available
+  and Zigler is not installed.
+
+The entries for 0.0.7 and earlier are inherited from the upstream BeaconCMS
+project and therefore use the original package, module, artifact, and
+environment-variable names.
+
 ## [0.0.7] - 2026-04-18
 
 ### Added
@@ -74,6 +104,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - JSON theme overrides, custom CSS passthrough, preflight toggle
 - Arena allocator for efficient memory management
 
+[1.0.0]: https://github.com/olivermt/tailwind_compiler_zig/releases/tag/v1.0.0
 [0.0.7]: https://github.com/beaconcms/tailwind_compiler/releases/tag/v0.0.7
 [0.0.6]: https://github.com/beaconcms/tailwind_compiler/releases/tag/v0.0.6
 [0.0.5]: https://github.com/beaconcms/tailwind_compiler/releases/tag/v0.0.5

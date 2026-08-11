@@ -1,5 +1,5 @@
 const std = @import("std");
-const tailwind = @import("tailwind_compiler");
+const tailwind = @import("tailwind_compiler_zig");
 
 pub fn main() !void {
     var gpa_instance = std.heap.GeneralPurposeAllocator(.{}){};

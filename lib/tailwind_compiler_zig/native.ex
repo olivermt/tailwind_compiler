@@ -1,32 +1,52 @@
-defmodule TailwindCompiler.Native do
+defmodule TailwindCompilerZig.Native do
   @moduledoc false
 
   @version Mix.Project.config()[:version]
-  @github_repo "beaconcms/tailwind_compiler"
+  @github_repo "olivermt/tailwind_compiler_zig"
+  @source_build_env "TAILWIND_COMPILER_ZIG_PATH"
+  @wasm_path_env "TAILWIND_COMPILER_ZIG_WASM_PATH"
 
   @doc """
   Determine whether to use a precompiled NIF.
 
   Returns `true` if a precompiled NIF is available (cached or downloaded).
-  Returns `false` if `TAILWIND_COMPILER_PATH` is set, or if no precompiled
-  NIF could be found, in which case Zigler compilation is used as fallback.
+  Returns `false` if `TAILWIND_COMPILER_ZIG_PATH` is set, or if no precompiled
+  NIF could be found and Zigler is available for a source-build fallback.
 
-  When `TAILWIND_WASM_PATH` is set, also downloads and installs the WASM
+  When `TAILWIND_COMPILER_ZIG_WASM_PATH` is set, also downloads and installs the WASM
   binary to the specified path during compilation.
   """
   def use_precompiled? do
-    if wasm_path = System.get_env("TAILWIND_WASM_PATH") do
+    if wasm_path = System.get_env(@wasm_path_env) do
       install_wasm!(wasm_path)
     end
 
-    not force_build?() and ensure_precompiled()
+    cond do
+      force_build?() ->
+        ensure_zigler!()
+        false
+
+      ensure_precompiled() ->
+        true
+
+      Code.ensure_loaded?(Zig) ->
+        log("Falling back to compiling from source with Zigler...")
+        false
+
+      true ->
+        Mix.raise("""
+        No precompiled TailwindCompilerZig NIF is available for #{target()}.
+        To build from source, add {:zigler, "~> 0.16.0", runtime: false} to your
+        dependencies and compile with #{@source_build_env}=true.
+        """)
+    end
   end
 
   @doc """
   Whether to force building from source via Zigler.
   """
   def force_build? do
-    System.get_env("TAILWIND_COMPILER_PATH") != nil
+    System.get_env(@source_build_env) != nil
   end
 
   @doc """
@@ -35,12 +55,12 @@ defmodule TailwindCompiler.Native do
   """
   def nif_path do
     priv =
-      case :code.priv_dir(:tailwind_compiler) do
+      case :code.priv_dir(:tailwind_compiler_zig) do
         {:error, _} -> build_priv_dir()
         path -> List.to_string(path)
       end
 
-    Path.join([priv, "native", "Elixir.TailwindCompiler.NIF"])
+    Path.join([priv, "native", "Elixir.TailwindCompilerZig.NIF"])
   end
 
   @doc """
@@ -63,25 +83,31 @@ defmodule TailwindCompiler.Native do
   end
 
   defp install_wasm!(wasm_path) do
-    dest = if Path.extname(wasm_path) == ".wasm" do
-      wasm_path
-    else
-      Path.join(wasm_path, "tailwind_compiler.wasm")
-    end
+    dest =
+      if Path.extname(wasm_path) == ".wasm" do
+        wasm_path
+      else
+        Path.join(wasm_path, "tailwind_compiler_zig.wasm")
+      end
 
     dir = Path.dirname(dest)
 
     unless File.dir?(dir) do
-      Mix.raise("TAILWIND_WASM_PATH directory does not exist: #{dir}")
+      Mix.raise("#{@wasm_path_env} directory does not exist: #{dir}")
     end
 
     # Download to a temp location, then copy to the target
-    tmp_dir = Path.join(System.tmp_dir!(), "tailwind_compiler_wasm")
+    tmp_dir =
+      Path.join(
+        System.tmp_dir!(),
+        "tailwind_compiler_zig_wasm_#{System.unique_integer([:positive])}"
+      )
+
     File.mkdir_p!(tmp_dir)
 
     case download_and_extract(wasm_download_url(), tmp_dir) do
       :ok ->
-        tmp_file = Path.join(tmp_dir, "tailwind_compiler.wasm")
+        tmp_file = Path.join(tmp_dir, "tailwind_compiler_zig.wasm")
 
         if File.exists?(tmp_file) do
           File.cp!(tmp_file, dest)
@@ -89,7 +115,7 @@ defmodule TailwindCompiler.Native do
           log("Installed WASM binary to #{dest}")
         else
           File.rm_rf!(tmp_dir)
-          Mix.raise("WASM archive did not contain tailwind_compiler.wasm")
+          Mix.raise("WASM archive did not contain tailwind_compiler_zig.wasm")
         end
 
       {:error, reason} ->
@@ -99,7 +125,7 @@ defmodule TailwindCompiler.Native do
   end
 
   defp nif_so_path do
-    Path.join(native_dir(), "Elixir.TailwindCompiler.NIF#{nif_ext()}")
+    Path.join(native_dir(), "Elixir.TailwindCompilerZig.NIF#{nif_ext()}")
   end
 
   defp nif_ext do
@@ -114,7 +140,7 @@ defmodule TailwindCompiler.Native do
   end
 
   defp build_priv_dir do
-    Path.join([Mix.Project.build_path(), "lib", "tailwind_compiler", "priv"])
+    Path.join([Mix.Project.build_path(), "lib", "tailwind_compiler_zig", "priv"])
   end
 
   defp download_nif do
@@ -142,18 +168,27 @@ defmodule TailwindCompiler.Native do
 
         {:error, reason} ->
           log("Could not download precompiled NIF: #{inspect(reason)}")
-          log("Falling back to compiling from source...")
+          log("Precompiled NIF is unavailable")
           false
       end
     end
   end
 
   defp nif_download_url(target_triple) do
-    "https://github.com/#{@github_repo}/releases/download/v#{@version}/tailwind_compiler-nif-#{target_triple}.tar.gz"
+    "https://github.com/#{@github_repo}/releases/download/v#{@version}/tailwind_compiler_zig-nif-#{target_triple}.tar.gz"
   end
 
   defp wasm_download_url do
-    "https://github.com/#{@github_repo}/releases/download/v#{@version}/tailwind_compiler-wasm.tar.gz"
+    "https://github.com/#{@github_repo}/releases/download/v#{@version}/tailwind_compiler_zig-wasm.tar.gz"
+  end
+
+  defp ensure_zigler! do
+    unless Code.ensure_loaded?(Zig) do
+      Mix.raise("""
+      #{@source_build_env} requests a source build, but Zigler is not available.
+      Add {:zigler, "~> 0.16.0", runtime: false} to your dependencies first.
+      """)
+    end
   end
 
   defp download_and_extract(url, dest) do

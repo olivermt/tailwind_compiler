@@ -1,5 +1,7 @@
-defmodule TailwindCompiler.CandidatesTest do
+defmodule TailwindCompilerZig.CandidatesTest do
   use ExUnit.Case, async: true
+
+  alias TailwindCompilerZig, as: TailwindCompiler
 
   test "extracts candidates from raw HTML" do
     source =

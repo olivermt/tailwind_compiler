@@ -1,4 +1,4 @@
-defmodule TailwindCompiler do
+defmodule TailwindCompilerZig do
   @moduledoc """
   A Tailwind CSS v4-compatible compiler written in Zig, callable from Elixir as a NIF.
 
@@ -7,7 +7,7 @@ defmodule TailwindCompiler do
 
   ## Example
 
-      iex> TailwindCompiler.compile(["flex", "p-4", "hover:bg-blue-500/50", "sm:text-lg"])
+      iex> TailwindCompilerZig.compile(["flex", "p-4", "hover:bg-blue-500/50", "sm:text-lg"])
       {:ok, ".flex{display:flex}..."}
 
   """
@@ -26,23 +26,23 @@ defmodule TailwindCompiler do
 
   ## Examples
 
-      TailwindCompiler.candidates(~s(<div class="flex p-4"></div>))
+      TailwindCompilerZig.candidates(~s(<div class="flex p-4"></div>))
       #=> ["div", "flex", "p-4", "/div"]
 
       File.stream!("index.html", [], :line)
-      |> TailwindCompiler.candidates()
+      |> TailwindCompilerZig.candidates()
       |> Enum.to_list()
 
   """
   @spec candidates(iodata()) :: [String.t()]
   @spec candidates(Enumerable.t()) :: Enumerable.t()
   def candidates(source) when is_binary(source) or is_list(source) do
-    TailwindCompiler.Candidates.extract(source)
+    TailwindCompilerZig.Candidates.extract(source)
   end
 
   def candidates(source) do
     if Enumerable.impl_for(source) do
-      TailwindCompiler.Candidates.stream(source)
+      TailwindCompilerZig.Candidates.stream(source)
     else
       raise ArgumentError, "expected source to be iodata or an enumerable of iodata chunks"
     end
@@ -68,7 +68,7 @@ defmodule TailwindCompiler do
   def compile_source!(source, opts \\ []) do
     case compile_source(source, opts) do
       {:ok, css} -> css
-      {:error, reason} -> raise "TailwindCompiler.compile_source!/2 failed: #{inspect(reason)}"
+      {:error, reason} -> raise "TailwindCompilerZig.compile_source!/2 failed: #{inspect(reason)}"
     end
   end
 
@@ -94,19 +94,19 @@ defmodule TailwindCompiler do
 
   ## Examples
 
-      TailwindCompiler.compile(["flex", "p-4", "bg-red-500"])
+      TailwindCompilerZig.compile(["flex", "p-4", "bg-red-500"])
       #=> {:ok, "@layer theme{...}@layer base{...}@layer utilities{.bg-red-500{...}.flex{...}.p-4{...}}..."}
 
-      TailwindCompiler.compile(["text-lg"], theme: ~s({"spacing":"0.5rem"}))
+      TailwindCompilerZig.compile(["text-lg"], theme: ~s({"spacing":"0.5rem"}))
       #=> {:ok, "..."}
 
-      TailwindCompiler.compile(["flex"], preflight: false)
+      TailwindCompilerZig.compile(["flex"], preflight: false)
       #=> {:ok, "@layer utilities{.flex{display:flex}}"}
 
-      TailwindCompiler.compile(["flex"], custom_css: ".custom{color:red}", preflight: false)
+      TailwindCompilerZig.compile(["flex"], custom_css: ".custom{color:red}", preflight: false)
       #=> {:ok, "@layer utilities{.flex{display:flex}}.custom{color:red}"}
 
-      TailwindCompiler.compile(["bg-primary"], plugin_css: daisy_css, preflight: false)
+      TailwindCompilerZig.compile(["bg-primary"], plugin_css: daisy_css, preflight: false)
       #=> {:ok, "...bg-primary{background-color:var(--color-primary)}..."}
 
   """
@@ -129,7 +129,7 @@ defmodule TailwindCompiler do
         str when is_binary(str) -> str
       end
 
-    case TailwindCompiler.NIF.compile(
+    case TailwindCompilerZig.NIF.compile(
            candidates,
            theme_json || "",
            preflight,
@@ -162,7 +162,7 @@ defmodule TailwindCompiler do
   def compile!(candidates, opts \\ []) do
     case compile(candidates, opts) do
       {:ok, css} -> css
-      {:error, reason} -> raise "TailwindCompiler.compile!/2 failed: #{inspect(reason)}"
+      {:error, reason} -> raise "TailwindCompilerZig.compile!/2 failed: #{inspect(reason)}"
     end
   end
 
@@ -176,17 +176,17 @@ defmodule TailwindCompiler do
 
   ## Examples
 
-      TailwindCompiler.validate(["flex", "not-a-class", "hover:bg-blue-50", "hello"])
+      TailwindCompilerZig.validate(["flex", "not-a-class", "hover:bg-blue-50", "hello"])
       #=> ["flex", "hover:bg-blue-50"]
 
   """
   @spec validate([String.t()]) :: [String.t()]
   def validate(tokens) when is_list(tokens) do
-    case TailwindCompiler.NIF.validate(tokens) do
+    case TailwindCompilerZig.NIF.validate(tokens) do
       "" -> []
       result when is_binary(result) -> String.split(result, "\n")
     end
   rescue
-    e -> raise "TailwindCompiler.validate/1 failed: #{Exception.message(e)}"
+    e -> raise "TailwindCompilerZig.validate/1 failed: #{Exception.message(e)}"
   end
 end

@@ -15,11 +15,12 @@ research/
 priv/
 
 # WASM build artifact in demo (rebuilt by CI)
-wasm-demo/tailwind_compiler.wasm
+wasm-demo/tailwind_compiler_zig.wasm
 
 # Elixir
 _build/
 deps/
+doc/
 mix.lock
 
 # OS

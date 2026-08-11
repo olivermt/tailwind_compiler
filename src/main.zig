@@ -1,5 +1,5 @@
 const std = @import("std");
-const tailwind = @import("tailwind_compiler");
+const tailwind = @import("tailwind_compiler_zig");
 
 pub fn main(init: std.process.Init) !void {
     const gpa = init.gpa;

@@ -67,7 +67,7 @@ jobs:
 
       - name: Run Elixir tests
         env:
-          TAILWIND_COMPILER_PATH: "true"
+          TAILWIND_COMPILER_ZIG_PATH: "true"
         run: mix test
 
   build_nif:
@@ -124,12 +124,12 @@ jobs:
 
       - name: Build NIF
         env:
-          TAILWIND_COMPILER_PATH: "true"
+          TAILWIND_COMPILER_ZIG_PATH: "true"
         run: mix compile
 
       - name: Package NIF
         run: |
-          NIF_FILE=$(find _build -name "Elixir.TailwindCompiler.NIF.${{ matrix.nif_ext }}" -type f | head -1)
+          NIF_FILE=$(find _build -name "Elixir.TailwindCompilerZig.NIF.${{ matrix.nif_ext }}" -type f | head -1)
           if [ -z "$NIF_FILE" ]; then
             echo "ERROR: Could not find compiled NIF file"
             find _build -name "*NIF*" -type f
@@ -137,16 +137,16 @@ jobs:
           fi
           echo "Found NIF at: $NIF_FILE"
           mkdir -p release
-          cp "$NIF_FILE" "release/Elixir.TailwindCompiler.NIF.${{ matrix.nif_ext }}"
+          cp "$NIF_FILE" "release/Elixir.TailwindCompilerZig.NIF.${{ matrix.nif_ext }}"
           cd release
-          tar czf "tailwind_compiler-nif-${{ matrix.target }}.tar.gz" "Elixir.TailwindCompiler.NIF.${{ matrix.nif_ext }}"
-          openssl dgst -sha256 "tailwind_compiler-nif-${{ matrix.target }}.tar.gz" | sed 's/.*= //' | tee "tailwind_compiler-nif-${{ matrix.target }}.tar.gz.sha256"
+          tar czf "tailwind_compiler_zig-nif-${{ matrix.target }}.tar.gz" "Elixir.TailwindCompilerZig.NIF.${{ matrix.nif_ext }}"
+          openssl dgst -sha256 "tailwind_compiler_zig-nif-${{ matrix.target }}.tar.gz" | sed 's/.*= //' | tee "tailwind_compiler_zig-nif-${{ matrix.target }}.tar.gz.sha256"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: nif-${{ matrix.target }}
-          path: release/tailwind_compiler-nif-*
+          path: release/tailwind_compiler_zig-nif-*
 
   build_wasm:
     name: Build WASM
@@ -165,16 +165,16 @@ jobs:
       - name: Package WASM
         run: |
           mkdir -p release
-          cp zig-out/bin/tailwind_compiler.wasm release/tailwind_compiler.wasm
+          cp zig-out/bin/tailwind_compiler_zig.wasm release/tailwind_compiler_zig.wasm
           cd release
-          tar czf tailwind_compiler-wasm.tar.gz tailwind_compiler.wasm
-          openssl dgst -sha256 tailwind_compiler-wasm.tar.gz | sed 's/.*= //' | tee tailwind_compiler-wasm.tar.gz.sha256
+          tar czf tailwind_compiler_zig-wasm.tar.gz tailwind_compiler_zig.wasm
+          openssl dgst -sha256 tailwind_compiler_zig-wasm.tar.gz | sed 's/.*= //' | tee tailwind_compiler_zig-wasm.tar.gz.sha256
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: wasm
-          path: release/tailwind_compiler-wasm*
+          path: release/tailwind_compiler_zig-wasm*
 
   release:
     name: Create Release

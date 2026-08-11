@@ -1,4 +1,4 @@
-defmodule TailwindCompiler.Candidates do
+defmodule TailwindCompilerZig.Candidates do
   @moduledoc """
   Extracts Tailwind candidate tokens from source text.
 

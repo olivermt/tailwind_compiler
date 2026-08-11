@@ -24,7 +24,7 @@ When the user says "release" (or similar), follow this procedure:
 All three locations **must** be kept in lockstep:
 - `build.zig.zon` — `.version = "X.Y.Z",`
 - `mix.exs` — `version: "X.Y.Z"`
-- `README.md` — the installation dep version `{:tailwind_compiler, "~> X.Y.Z"}`
+- `README.md` — the installation dep version `{:tailwind_compiler_zig, "~> X.Y.Z"}`
 
 ### 3. Review and update README.md
 
@@ -38,7 +38,7 @@ Ensure the README accurately reflects the current state of the project:
 Follow [Keep a Changelog](https://keepachangelog.com/):
 - Add a new `## [X.Y.Z] - YYYY-MM-DD` section below `## [Unreleased]` (or below the header if no Unreleased section exists)
 - Categorize changes under: Added, Changed, Deprecated, Removed, Fixed, Security
-- Add a link reference at the bottom: `[X.Y.Z]: https://github.com/beaconcms/tailwind_compiler/releases/tag/vX.Y.Z`
+- Add a link reference at the bottom: `[X.Y.Z]: https://github.com/olivermt/tailwind_compiler_zig/releases/tag/vX.Y.Z`
 - Each entry should be a concise, user-facing description (not a commit message)
 
 ### 5. Commit, tag, and push
@@ -51,4 +51,3 @@ git push && git push origin vX.Y.Z
 ```
 
 The GitHub Actions release workflow handles the rest: running tests on all architectures, building precompiled NIF binaries, and creating the GitHub Release.
-

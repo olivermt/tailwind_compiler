@@ -1,5 +1,7 @@
-defmodule TailwindCompilerTest do
+defmodule TailwindCompilerZigTest do
   use ExUnit.Case, async: true
+
+  alias TailwindCompilerZig, as: TailwindCompiler
 
   describe "compile/2" do
     test "compiles basic static utilities" do
@@ -374,7 +376,7 @@ defmodule TailwindCompilerTest do
       assert css =~ "background-color:var(--color-primary)"
       assert css =~ "&[data-state=open]{border-color:var(--color-primary)}"
 
-      if System.get_env("TAILWIND_COMPILER_PATH") do
+      if System.get_env("TAILWIND_COMPILER_ZIG_PATH") do
         assert css =~ "@layer theme{:root,:host{--color-primary:#3f3cbb"
         refute css =~ "@layer theme{:root,:host{--color-primary:#004455"
         assert css =~ "color-mix(in srgb, #3f3cbb 50%, transparent)"

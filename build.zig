@@ -28,7 +28,7 @@ pub fn build(b: *std.Build) void {
     // to our consumers. We must give it a name because a Zig package can expose
     // multiple modules and consumers will need to be able to specify which
     // module they want to access.
-    const mod = b.addModule("tailwind_compiler", .{
+    const mod = b.addModule("tailwind_compiler_zig", .{
         // The root source file is the "entry point" of this module. Users of
         // this module will only be able to access public declarations contained
         // in this file, which means that if you have declarations that you
@@ -62,7 +62,7 @@ pub fn build(b: *std.Build) void {
     // For WASM targets, build a library with exported C-ABI functions.
     if (is_wasm) {
         const wasm_lib = b.addExecutable(.{
-            .name = "tailwind_compiler",
+            .name = "tailwind_compiler_zig",
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/wasm.zig"),
                 .target = target,
@@ -82,13 +82,13 @@ pub fn build(b: *std.Build) void {
     // target WASM.
     if (!is_wasm) {
         const exe = b.addExecutable(.{
-            .name = "tailwind_compiler",
+            .name = "tailwind_compiler_zig",
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/main.zig"),
                 .target = target,
                 .optimize = optimize,
                 .imports = &.{
-                    .{ .name = "tailwind_compiler", .module = mod },
+                    .{ .name = "tailwind_compiler_zig", .module = mod },
                 },
             }),
         });
@@ -117,7 +117,7 @@ pub fn build(b: *std.Build) void {
                 .target = target,
                 .optimize = optimize,
                 .imports = &.{
-                    .{ .name = "tailwind_compiler", .module = mod },
+                    .{ .name = "tailwind_compiler_zig", .module = mod },
                 },
             }),
         });

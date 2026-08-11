@@ -1,10 +1,22 @@
-# Tailwind Compiler
+# Tailwind Compiler Zig
 
 A Tailwind CSS v4-compatible compiler written in Zig. Accepts a list of CSS class candidate strings and returns minified production CSS. Everything happens in memory — no filesystem scanning, no external processes, no CLI.
 
-Designed as the CSS compilation engine for [Beacon CMS](https://github.com/BeaconCMS/beacon), callable from Elixir as a NIF via [Zigler](https://github.com/E-xyza/zigler).
+> [!IMPORTANT]
+> This project is a maintained fork of
+> [BeaconCMS/tailwind_compiler](https://github.com/BeaconCMS/tailwind_compiler),
+> originally created by Brian Cardarella and developed by the Beacon CMS
+> contributors. They built the core Zig compiler, Elixir NIF integration,
+> utility and variant coverage, tests, benchmarks, WASM target, and release
+> machinery. This fork retains their MIT license and copyright notice.
 
-**[Try the WASM Playground](https://beaconcms.github.io/tailwind_compiler/)** — compile Tailwind CSS entirely in your browser.
+The fork provides an independently maintained Hex package for AshCms, with a
+separate OTP application, Elixir namespace, Zig package identity, NIF artifacts,
+and release stream. Fork-specific work includes candidate extraction from source
+and streams, root plugin-theme color preservation, and ongoing packaging and
+release maintenance. See [NOTICE.md](NOTICE.md) for the full attribution.
+
+**[Try the fork's WASM Playground](https://olivermt.github.io/tailwind_compiler_zig/)** — compile Tailwind CSS entirely in your browser.
 
 ## Performance
 
@@ -22,7 +34,7 @@ Add to your `mix.exs`:
 
 ```elixir
 def deps do
-  [{:tailwind_compiler, "~> 0.0.7"}]
+  [{:tailwind_compiler_zig, "~> 1.0"}]
 end
 ```
 
@@ -32,81 +44,85 @@ Precompiled NIF binaries are available for `x86_64-linux`, `aarch64-linux`, `aar
 
 A precompiled WebAssembly binary is also available with each release. This lets you run the full Tailwind compiler in any WASM runtime — browsers, Deno, Cloudflare Workers, etc.
 
-To install the WASM binary during `mix compile`, set `TAILWIND_WASM_PATH` to the
-directory or file path where it should be saved:
+To install the WASM binary during `mix compile`, set
+`TAILWIND_COMPILER_ZIG_WASM_PATH` to the directory or file path where it should
+be saved:
 
 ```bash
-# Install to a directory (saved as tailwind_compiler.wasm)
-TAILWIND_WASM_PATH=priv/static/assets mix compile
+# Install to a directory (saved as tailwind_compiler_zig.wasm)
+TAILWIND_COMPILER_ZIG_WASM_PATH=priv/static/assets mix compile
 
 # Install to a specific file path
-TAILWIND_WASM_PATH=priv/static/assets/tw.wasm mix compile
+TAILWIND_COMPILER_ZIG_WASM_PATH=priv/static/assets/tw.wasm mix compile
 ```
 
 The directory must already exist or compilation will fail. When unset, no WASM
 binary is downloaded.
 
-The WASM binary exports three functions: `alloc`, `free`, and `compile`. See the [WASM Playground](https://beaconcms.github.io/tailwind_compiler/) source for a complete browser integration example.
+The WASM binary exports three functions: `alloc`, `free`, and `compile`. See the
+[WASM Playground](https://olivermt.github.io/tailwind_compiler_zig/) source for a
+complete browser integration example.
 
 ### Building from source
 
-To compile from source instead of using a precompiled binary, add `zigler` to your deps and set the `TAILWIND_COMPILER_PATH` environment variable:
+To compile from source instead of using a precompiled binary, add `zigler` to
+your dependencies and set the `TAILWIND_COMPILER_ZIG_PATH` environment variable:
 
 ```elixir
 def deps do
   [
-    {:tailwind_compiler, "~> 0.0.3"},
-    {:zigler, "~> 0.15.1", runtime: false}
+    {:tailwind_compiler_zig, "~> 1.0"},
+    {:zigler, "~> 0.16.0", runtime: false}
   ]
 end
 ```
 
 ```bash
-TAILWIND_COMPILER_PATH=true mix compile
+TAILWIND_COMPILER_ZIG_PATH=true mix compile
 ```
 
-This requires [Zig 0.15.2+](https://ziglang.org/download/).
+This requires [Zig 0.16.0](https://ziglang.org/download/).
 
 ## Elixir Usage
 
 ```elixir
-TailwindCompiler.compile(["flex", "p-4", "hover:bg-blue-500/50", "sm:text-lg"])
+TailwindCompilerZig.compile(["flex", "p-4", "hover:bg-blue-500/50", "sm:text-lg"])
 #=> {:ok, ".flex{display:flex}.p-4{padding:calc(var(--spacing)*4)}..."}
 
 # Extract candidate strings from raw HTML/template source
-TailwindCompiler.candidates(~s(<div class="flex p-4 hover:bg-blue-500/50"></div>))
+TailwindCompilerZig.candidates(~s(<div class="flex p-4 hover:bg-blue-500/50"></div>))
 #=> ["div", "flex", "p-4", "hover:bg-blue-500/50", "/div"]
 
 # Extract candidates lazily from a file or IO stream
 File.stream!("index.html", [], :line)
-|> TailwindCompiler.candidates()
+|> TailwindCompilerZig.candidates()
 |> Enum.to_list()
 
 # Compile raw HTML/template source by extracting candidates first
-TailwindCompiler.compile_source(~s(<div class="flex p-4"></div>))
+TailwindCompilerZig.compile_source(~s(<div class="flex p-4"></div>))
 #=> {:ok, ".flex{display:flex}.p-4{padding:calc(var(--spacing)*4)}..."}
 
 # compile_source/2 also accepts streams
 File.stream!("index.html", [], :line)
-|> TailwindCompiler.compile_source(preflight: false)
+|> TailwindCompilerZig.compile_source(preflight: false)
 
 # Without preflight (base CSS reset)
-TailwindCompiler.compile(["flex", "hidden"], preflight: false)
+TailwindCompilerZig.compile(["flex", "hidden"], preflight: false)
 
 # With theme overrides (custom colors, spacing, fonts)
-TailwindCompiler.compile(["text-brand", "p-4"],
+TailwindCompilerZig.compile(["text-brand", "p-4"],
   theme: ~s({"colors":{"brand":"#3f3cbb"},"spacing":"0.5rem"}))
 
 # With custom CSS (plugins, user stylesheets)
-TailwindCompiler.compile(["flex"],
+TailwindCompilerZig.compile(["flex"],
   custom_css: ".custom-btn{background:blue;padding:1rem}")
 
 # With plugin CSS (e.g., DaisyUI — extracts color variables and includes plugin CSS)
-TailwindCompiler.compile(["bg-primary", "btn"],
+TailwindCompilerZig.compile(["bg-primary", "btn"],
   plugin_css: File.read!("path/to/daisyui.css"))
 
 # Bang variant (raises on error)
-css = TailwindCompiler.compile!(["flex", "p-4"])
+css = TailwindCompilerZig.compile!(["flex", "p-4"])
 ```
 
 The NIF runs on a dirty CPU scheduler. For a typical site (~3,000 candidates), expect ~1.5ms latency.
@@ -114,7 +130,7 @@ The NIF runs on a dirty CPU scheduler. For a typical site (~3,000 candidates), e
 ## Zig Usage
 
 ```zig
-const tailwind = @import("tailwind_compiler");
+const tailwind = @import("tailwind_compiler_zig");
 
 const candidates = [_][]const u8{ "flex", "p-4", "hover:bg-blue-500/50", "sm:text-lg" };
 const css = try tailwind.compile(allocator, &candidates, null, false, true, null, null, null);
@@ -137,7 +153,7 @@ pub fn compile(
 
 ## Building
 
-Requires [Zig 0.15.2](https://ziglang.org/download/) and [Elixir 1.17+](https://elixir-lang.org/install.html).
+Requires [Zig 0.16.0](https://ziglang.org/download/) and [Elixir 1.17+](https://elixir-lang.org/install.html).
 
 ```bash
 # Elixir
@@ -214,8 +230,8 @@ BENCH_PREFLIGHT=1 mix run benchmark/benchmark.exs
 
 ```
 lib/
-  tailwind_compiler.ex       Elixir public API
-  tailwind_compiler/nif.ex   Zigler NIF wrapper (dirty CPU scheduler)
+  tailwind_compiler_zig.ex       Elixir public API
+  tailwind_compiler_zig/nif.ex   Zigler NIF wrapper (dirty CPU scheduler)
 
 src/
   root.zig            Zig public API: compile()
@@ -229,7 +245,7 @@ src/
   default_theme.zig   Complete Tailwind v4 default theme (colors, spacing, etc.)
 
 test/
-  tailwind_compiler_test.exs   12 ExUnit tests
+  tailwind_compiler_zig_test.exs   ExUnit tests
 
 benchmark/
   run_benchmark.sh        10-round benchmark runner
@@ -238,6 +254,8 @@ benchmark/
   results/report.html     Interactive results dashboard
 ```
 
-## License
+## License and attribution
 
-MIT
+MIT. The original copyright notice for Brian Cardarella is preserved in the
+[license file](https://github.com/olivermt/tailwind_compiler_zig/blob/main/LICENSE).
+See [NOTICE.md](NOTICE.md) for the upstream contribution and fork relationship.

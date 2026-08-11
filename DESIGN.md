@@ -1,4 +1,4 @@
-# TailwindCompiler — Remaining Work
+# TailwindCompilerZig — Remaining Work
 
 ## Current State
 
